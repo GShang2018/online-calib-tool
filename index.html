@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CalibLab 在线标定板生成器 · 相机标定板，打开浏览器就能生成</title>
+<meta name="description" content="免费在线生成圆点、棋盘格、ArUco、AprilTag、ChArUco、V-STARS、Schneider 等相机标定板。支持电子屏 DPI 校准、按真实物理尺寸打印、JSON 导入导出。全部在浏览器本地计算，不上传任何数据。">
+<meta name="theme-color" content="#3C6DF0">
+<meta property="og:type" content="website">
+<meta property="og:title" content="CalibLab · 在线标定板生成器">
+<meta property="og:description" content="打开浏览器就能生成相机标定板：多种图案、电子屏 DPI 校准、按物理尺寸打印、JSON 导入导出，纯本地计算。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%233C6DF0'/%3E%3Cg fill='%23fff'%3E%3Ccircle cx='21' cy='21' r='6'/%3E%3Ccircle cx='43' cy='21' r='6'/%3E%3Ccircle cx='21' cy='43' r='6'/%3E%3Ccircle cx='43' cy='43' r='6'/%3E%3C/g%3E%3C/svg%3E">
+<style>
+  :root{
+    --ink:#12233A; --body:#3A4A63; --muted:#6B7A93;
+    --accent:#3C6DF0; --accent-d:#2A53CC; --accent-deep:#1B3A94;
+    --mint:#EAF1FF; --paper:#F5F8FE; --card:#FFFFFF; --line:#E3EAF5;
+    --amber:#A8630A; --radius:20px;
+    --shadow-sm:0 1px 2px rgba(18,35,58,.05);
+    --shadow-md:0 18px 44px -30px rgba(27,58,148,.55);
+    --wrap:min(1120px, calc(100% - 40px));
+  }
+  *,*::before,*::after{box-sizing:border-box}
+  html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+  body{
+    margin:0;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC","Segoe UI",sans-serif;
+    color:var(--body);
+    background:
+      radial-gradient(900px 480px at 8% -6%, #E4EDFF 0%, rgba(228,237,255,0) 70%),
+      radial-gradient(760px 420px at 92% -10%, #E9F4FF 0%, rgba(233,244,255,0) 70%),
+      var(--paper);
+    line-height:1.65; font-size:16px;
+  }
+  img,svg{max-width:100%;height:auto;display:block}
+  a{color:var(--accent-d)}
+  h1,h2,h3{color:var(--ink);line-height:1.18;letter-spacing:-.02em;margin:0}
+  p{margin:0}
+  .wrap{width:var(--wrap);margin-inline:auto}
+  :focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:8px}
+
+  /* 顶栏 */
+  .topbar{position:sticky;top:0;z-index:50;background:rgba(247,250,254,.86);-webkit-backdrop-filter:saturate(1.4) blur(12px);backdrop-filter:saturate(1.4) blur(12px);border-bottom:1px solid transparent;transition:border-color .2s ease,box-shadow .2s ease}
+  .topbar.scrolled{border-bottom-color:var(--line);box-shadow:0 10px 30px -30px rgba(18,35,58,.6)}
+  .topbar-inner{display:flex;align-items:center;gap:20px;height:66px}
+  .brand{display:flex;align-items:center;gap:10px;color:var(--ink);font-weight:800;text-decoration:none;letter-spacing:-.01em;font-size:17px}
+  .brand-mark{width:34px;height:34px;border-radius:10px;background:linear-gradient(160deg,#5A86FF,#2A53CC);display:grid;place-items:center;box-shadow:0 8px 16px -10px rgba(42,83,204,.9)}
+  .brand-mark svg{width:20px;height:20px;display:block}
+  .nav{display:flex;gap:22px;margin-left:auto;font-size:15px}
+  .nav a{color:var(--body);text-decoration:none;padding:6px 2px}
+  .nav a:hover{color:var(--accent-d)}
+  .topbar .btn{margin-left:4px}
+  @media(max-width:820px){.nav{display:none}.topbar .btn{margin-left:auto}}
+
+  /* 按钮 */
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:14px 22px;border-radius:14px;border:1px solid rgba(255,255,255,.18);background:linear-gradient(180deg,#3C6DF0,#2A53CC);color:#fff;font-weight:700;font-size:15px;text-decoration:none;box-shadow:0 14px 28px -16px rgba(42,83,204,.95);transition:transform .15s ease,box-shadow .15s ease,filter .15s ease}
+  .btn:hover{transform:translateY(-1px);box-shadow:0 18px 30px -16px rgba(60,109,240,.9);filter:saturate(1.05)}
+  .btn:active{transform:translateY(0)}
+  .btn svg{width:18px;height:18px;flex:none}
+  .btn-ghost{background:#fff;color:var(--accent-deep);border:1px solid var(--line);box-shadow:var(--shadow-sm)}
+  .btn-ghost:hover{box-shadow:0 12px 24px -18px rgba(27,58,148,.5);filter:none}
+
+  /* Hero */
+  .hero{padding:clamp(40px,6vw,72px) 0 clamp(36px,5vw,56px);position:relative;overflow:hidden}
+  .hero-grid{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);gap:clamp(28px,5vw,56px);align-items:center}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;background:var(--mint);color:var(--accent-deep);border:1px solid #CFDDFB;border-radius:999px;padding:6px 14px;font-size:13px;font-weight:700;letter-spacing:.02em}
+  .eyebrow .dot{width:6px;height:6px;border-radius:50%;background:var(--accent)}
+  .hero h1{font-size:clamp(34px,5.1vw,56px);font-weight:800;margin:20px 0 18px}
+  .hero h1 em{font-style:normal;color:var(--accent-d);white-space:nowrap}
+  .hero-sub{font-size:clamp(16px,1.5vw,18px);color:var(--body);max-width:34em}
+  .hero-sub em{font-style:normal;font-weight:600;color:var(--ink)}
+  .hero-actions{display:flex;flex-wrap:wrap;gap:12px;margin:28px 0 18px}
+  .hero-meta{display:flex;flex-wrap:wrap;gap:8px 18px;color:var(--muted);font-size:14px}
+  .hero-meta span{display:inline-flex;align-items:center;gap:6px}
+  .hero-meta svg{width:15px;height:15px;color:var(--accent-d)}
+  .hero-visual{position:relative;background:linear-gradient(160deg,#1B2C4A,#0F1B30);border-radius:24px;padding:26px;box-shadow:var(--shadow-md);overflow:hidden}
+  .board{aspect-ratio:1/.92;border-radius:14px;background:#fff;display:grid;place-items:center;padding:18px}
+  .board svg{width:100%;height:auto}
+  @media(max-width:900px){.hero-grid{grid-template-columns:1fr}.hero-visual{max-width:520px}}
+
+  /* 通用 section */
+  .section{padding:clamp(36px,5vw,60px) 0}
+  .eyebrow-s{color:var(--accent-d);font-weight:800;font-size:13px;letter-spacing:.1em;text-transform:uppercase}
+  .section h2{font-size:clamp(26px,3.4vw,38px);margin:10px 0 10px}
+  .section-lead{color:var(--muted);max-width:42em;font-size:16px}
+  .features{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:30px}
+  @media(max-width:900px){.features{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:600px){.features{grid-template-columns:1fr}}
+  .feature{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:22px;box-shadow:var(--shadow-sm);transition:transform .18s ease,box-shadow .18s ease}
+  .feature:hover{transform:translateY(-3px);box-shadow:var(--shadow-md)}
+  .feature .ic{width:42px;height:42px;border-radius:12px;background:var(--mint);display:grid;place-items:center;margin-bottom:14px}
+  .feature .ic svg{width:22px;height:22px;color:var(--accent-d)}
+  .feature h3{font-size:17px;margin-bottom:6px}
+  .feature p{font-size:14px;color:var(--body)}
+
+  /* 图案清单 */
+  .pattern-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:30px}
+  @media(max-width:900px){.pattern-grid{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:560px){.pattern-grid{grid-template-columns:1fr}}
+  .pattern-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:var(--shadow-sm);text-align:center;transition:transform .18s ease,box-shadow .18s ease}
+  .pattern-card:hover{transform:translateY(-3px);box-shadow:var(--shadow-md)}
+  .pattern-card .thumb{aspect-ratio:1/1;background:#f4f6fa;border:1px solid var(--line);border-radius:10px;display:grid;place-items:center;padding:10px;overflow:hidden}
+  .pattern-card .thumb svg{width:100%;height:100%;max-width:140px;max-height:140px;object-fit:contain}
+  .pattern-card h3{font-size:15px;margin:10px 0 2px}
+  .pattern-card p{font-size:12px;color:var(--muted)}
+
+  /* 步骤 */
+  .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:30px;counter-reset:s}
+  @media(max-width:900px){.steps{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:560px){.steps{grid-template-columns:1fr}}
+  .step{position:relative;background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px 20px;box-shadow:var(--shadow-sm)}
+  .step .n{width:34px;height:34px;border-radius:10px;background:linear-gradient(160deg,#5A86FF,#2A53CC);color:#fff;font-weight:800;display:grid;place-items:center;margin-bottom:14px}
+  .step h3{font-size:16px;margin-bottom:6px}
+  .step p{font-size:14px;color:var(--body)}
+
+  /* 隐私条 */
+  .privacy{background:linear-gradient(160deg,#12233A,#1B2C4A);color:#D8E2F4;border-radius:24px;padding:clamp(28px,4vw,44px);margin-top:8px}
+  .privacy h2{color:#fff;font-size:clamp(24px,3.2vw,34px)}
+  .privacy p{margin-top:12px;max-width:52em;color:#C3D1E8}
+  .privacy .tags{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+  .privacy .tags span{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:999px;padding:7px 14px;font-size:13px}
+
+  /* FAQ */
+  .faq{margin-top:26px;display:grid;gap:12px}
+  details.qa{background:#fff;border:1px solid var(--line);border-radius:14px;padding:0 18px}
+  details.qa summary{cursor:pointer;padding:16px 0;font-weight:700;color:var(--ink);list-style:none;display:flex;align-items:center;gap:10px}
+  details.qa summary::-webkit-details-marker{display:none}
+  details.qa summary::after{content:"+";margin-left:auto;color:var(--accent-d);font-size:20px;line-height:1}
+  details.qa[open] summary::after{content:"−"}
+  details.qa .a{padding:0 0 16px;color:var(--body);font-size:15px}
+  details.qa code{background:var(--mint);color:var(--accent-deep);padding:1px 6px;border-radius:6px;font-size:13px}
+
+  /* CTA */
+  .cta{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:clamp(28px,4vw,48px);text-align:center;box-shadow:var(--shadow-md)}
+  .cta h2{font-size:clamp(24px,3.2vw,34px)}
+  .cta p{color:var(--muted);margin:10px auto 22px;max-width:40em}
+  .cta .btn{font-size:16px;padding:16px 28px}
+
+  /* 页脚 */
+  footer{border-top:1px solid var(--line);margin-top:56px;padding:26px 0 40px;color:var(--muted);font-size:14px}
+  .foot-inner{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between}
+  footer a{color:var(--accent-d);text-decoration:none}
+</style>
+</head>
+<body>
+<header class="topbar" id="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="#top" aria-label="CalibLab 首页">
+      <span class="brand-mark"><svg viewBox="0 0 24 24" fill="#fff"><circle cx="7" cy="7" r="2.6"/><circle cx="17" cy="7" r="2.6"/><circle cx="7" cy="17" r="2.6"/><circle cx="17" cy="17" r="2.6"/></svg></span>
+      CalibLab
+    </a>
+    <nav class="nav">
+      <a href="#features">功能</a>
+      <a href="#how">使用方法</a>
+      <a href="#patterns">支持图案</a>
+      <a href="#faq">常见问题</a>
+    </nav>
+    <a class="btn btn-sm" href="tool.html">打开工具 &#8599;</a>
+  </div>
+</header>
+
+<main id="top">
+  <!-- Hero -->
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <span class="eyebrow"><span class="dot"></span>纯网页 · 本地计算 · 免费使用</span>
+        <h1>相机标定板，<br><em>打开浏览器</em>就能生成</h1>
+        <p class="hero-sub">选择图案、填好物理尺寸，立刻得到<em>可直接用于电子屏或打印</em>的标定板。圆点、棋盘格、ArUco、AprilTag 等常见图案全覆盖，尺寸按真实毫米计算。</p>
+        <div class="hero-actions">
+          <a class="btn" href="tool.html">免费生成标定板
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </a>
+          <a class="btn btn-ghost" href="#how">先看怎么用</a>
+        </div>
+        <div class="hero-meta">
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 2v20"/></svg>无需安装、不上传数据</span>
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>即开即用</span>
+        </div>
+      </div>
+      <div class="hero-visual" aria-hidden="true">
+        <div class="board">
+          <svg viewBox="0 0 300 280">
+            <rect width="300" height="280" fill="#fff"/>
+            <g fill="#1B2C4A">
+              <circle cx="55" cy="50" r="12"/><circle cx="105" cy="50" r="9"/><circle cx="155" cy="50" r="9"/><circle cx="205" cy="50" r="9"/><circle cx="255" cy="50" r="12"/>
+              <circle cx="55" cy="100" r="9"/><circle cx="105" cy="100" r="9"/><circle cx="155" cy="100" r="9"/><circle cx="205" cy="100" r="9"/><circle cx="255" cy="100" r="9"/>
+              <circle cx="55" cy="150" r="9"/><circle cx="105" cy="150" r="9"/><circle cx="155" cy="150" r="20"/><circle cx="205" cy="150" r="9"/><circle cx="255" cy="150" r="9"/>
+              <circle cx="55" cy="200" r="9"/><circle cx="105" cy="200" r="9"/><circle cx="155" cy="200" r="9"/><circle cx="205" cy="200" r="9"/><circle cx="255" cy="200" r="9"/>
+              <circle cx="55" cy="250" r="12"/><circle cx="105" cy="250" r="9"/><circle cx="155" cy="250" r="9"/><circle cx="205" cy="250" r="9"/><circle cx="255" cy="250" r="12"/>
+            </g>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 功能 -->
+  <section class="section" id="features">
+    <div class="wrap">
+      <span class="eyebrow-s">为什么用它</span>
+      <h2>标定板该有的，都给你备好了</h2>
+      <p class="section-lead">从参数生成到上屏打印，一条流程走完。所有计算都在你的浏览器里完成，打开即用。</p>
+      <div class="features">
+        <div class="feature"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/></svg></div><h3>多种标定图案</h3><p>圆点、棋盘格、 ArUco / AprilTag 编码板、ChArUco、V-STARS、Schneider 编码块与圆形标记点。</p></div>
+        <div class="feature"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M6 8v8M12 6v12M18 8v8"/></svg></div><h3>电子屏 DPI 校准</h3><p>拖动标尺对齐真实长度，屏幕显示的标定板即为实际物理尺寸，配合全屏与锁定防止误触。</p></div>
+        <div class="feature"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V3h12v6M6 18H3v-6h18v6h-3M6 15h12v6H6z"/></svg></div><h3>按物理尺寸打印</h3><p>导出 PDF 时按真实毫米输出，打印出来直接就是标准标定板，不受屏幕 DPI 影响。</p></div>
+        <div class="feature"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M8 11l4 4 4-4M4 17v4h16v-4"/></svg></div><h3>导入与导出 JSON</h3><p>把标定板参数存成文件随时复用；Halcon 用户还可导入 <code>.descr</code> / <code>.cpd</code> 文件。</p></div>
+        <div class="feature"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg></div><h3>定位点自由添加</h3><p>圆点与棋盘格可添加任意定位点，自定义行列与半径，满足非对称标定需求。</p></div>
+        <div class="feature"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg></div><h3>本地 · 无广告</h3><p>不需要注册登录，没有广告与跟踪，参数与数据只留在你的设备上。</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 支持图案 -->
+  <section class="section" id="patterns" style="padding-top:0">
+    <div class="wrap">
+      <span class="eyebrow-s">图案类型</span>
+      <h2>覆盖常见视觉标定场景</h2>
+      <p class="section-lead">无论是 OpenCV、Halcon 还是自研算法，都能找到合适的图案。</p>
+      <div class="pattern-grid">
+        <div class="pattern-card"><div class="thumb"><svg xmlns="http://www.w3.org/2000/svg" viewBox="333.935 296.935 106.129 106.129" preserveAspectRatio="xMidYMid meet"><rect x="333.935" y="296.935" width="106.129" height="106.129" fill="#fff"/><circle cx="349.20472440944883" cy="312.20472440944883" r="11.338582677165356" fill="#000"></circle><circle cx="387" cy="312.20472440944883" r="11.338582677165356" fill="#000"></circle><circle cx="424.79527559055117" cy="312.20472440944883" r="11.338582677165356" fill="#000"></circle><circle cx="349.20472440944883" cy="350" r="11.338582677165356" fill="#000"></circle><circle cx="387" cy="350" r="11.338582677165356" fill="#000"></circle><circle cx="424.79527559055117" cy="350" r="11.338582677165356" fill="#000"></circle><circle cx="349.20472440944883" cy="387.79527559055117" r="11.338582677165356" fill="#000"></circle><circle cx="387" cy="387.79527559055117" r="11.338582677165356" fill="#000"></circle><circle cx="424.79527559055117" cy="387.79527559055117" r="11.338582677165356" fill="#000"></circle></svg></div><h3>圆点标定板</h3><p>3 × 3 · 对称圆点</p></div>
+        <div class="pattern-card"><div class="thumb"><svg xmlns="http://www.w3.org/2000/svg" viewBox="325.772 288.772 122.457 122.457" preserveAspectRatio="xMidYMid meet"><rect x="325.772" y="288.772" width="122.457" height="122.457" fill="#fff"/><path d="M 330.3070866141732 312.20472440944883 L 330.3070866141732 293.3070866141732 L 349.20472440944883 293.3070866141732 L 368.1023622047244 293.3070866141732 L 368.1023622047244 312.20472440944883 L 368.1023622047244 331.1023622047244 L 349.20472440944883 331.1023622047244 L 330.3070866141732 331.1023622047244 L 330.3070866141732 312.20472440944883 Z" fill="#000"></path><path d="M 368.1023622047244 312.20472440944883 L 368.1023622047244 293.3070866141732 L 387 293.3070866141732 L 405.89763779527556 293.3070866141732 L 405.89763779527556 312.20472440944883 L 405.89763779527556 331.1023622047244 L 387 331.1023622047244 L 368.1023622047244 331.1023622047244 L 368.1023622047244 312.20472440944883 Z" fill="#fff"></path><path d="M 405.8976377952756 312.20472440944883 L 405.8976377952756 293.3070866141732 L 424.7952755905512 293.3070866141732 L 443.6929133858268 293.3070866141732 L 443.6929133858268 312.20472440944883 L 443.6929133858268 331.1023622047244 L 424.7952755905512 331.1023622047244 L 405.8976377952756 331.1023622047244 L 405.8976377952756 312.20472440944883 Z" fill="#000"></path><path d="M 330.3070866141732 350 L 330.3070866141732 331.1023622047244 L 349.20472440944883 331.1023622047244 L 368.1023622047244 331.1023622047244 L 368.1023622047244 350 L 368.1023622047244 368.89763779527556 L 349.20472440944883 368.89763779527556 L 330.3070866141732 368.89763779527556 L 330.3070866141732 350 Z" fill="#fff"></path><path d="M 368.1023622047244 350 L 368.1023622047244 331.1023622047244 L 387 331.1023622047244 L 405.89763779527556 331.1023622047244 L 405.89763779527556 350 L 405.89763779527556 368.89763779527556 L 387 368.89763779527556 L 368.1023622047244 368.89763779527556 L 368.1023622047244 350 Z" fill="#000"></path><path d="M 405.8976377952756 350 L 405.8976377952756 331.1023622047244 L 424.7952755905512 331.1023622047244 L 443.6929133858268 331.1023622047244 L 443.6929133858268 350 L 443.6929133858268 368.89763779527556 L 424.7952755905512 368.89763779527556 L 405.8976377952756 368.89763779527556 L 405.8976377952756 350 Z" fill="#fff"></path><path d="M 330.3070866141732 387.7952755905512 L 330.3070866141732 368.8976377952756 L 349.20472440944883 368.8976377952756 L 368.1023622047244 368.8976377952756 L 368.1023622047244 387.7952755905512 L 368.1023622047244 406.6929133858268 L 349.20472440944883 406.6929133858268 L 330.3070866141732 406.6929133858268 L 330.3070866141732 387.7952755905512 Z" fill="#000"></path><path d="M 368.1023622047244 387.7952755905512 L 368.1023622047244 368.8976377952756 L 387 368.8976377952756 L 405.89763779527556 368.8976377952756 L 405.89763779527556 387.7952755905512 L 405.89763779527556 406.6929133858268 L 387 406.6929133858268 L 368.1023622047244 406.6929133858268 L 368.1023622047244 387.7952755905512 Z" fill="#fff"></path><path d="M 405.8976377952756 387.7952755905512 L 405.8976377952756 368.8976377952756 L 424.7952755905512 368.8976377952756 L 443.6929133858268 368.8976377952756 L 443.6929133858268 387.7952755905512 L 443.6929133858268 406.6929133858268 L 424.7952755905512 406.6929133858268 L 405.8976377952756 406.6929133858268 L 405.8976377952756 387.7952755905512 Z" fill="#000"></path></svg></div><h3>棋盘格标定板</h3><p>3 × 3 · 内角点标定</p></div>
+        <div class="pattern-card"><div class="thumb"><svg xmlns="http://www.w3.org/2000/svg" viewBox="383.112 248.925 104.963 104.963" preserveAspectRatio="xMidYMid meet"><rect x="383.112" y="248.925" width="104.963" height="104.963" fill="#fff"/><rect x="387" y="252.8121484814398" width="97.18785151856018" height="97.18785151856018" fill="#fff" shape-rendering="crispEdges"></rect><rect x="397.7986501687289" y="263.6107986501687" width="75.59055118110236" height="75.59055118110236" fill="#000" shape-rendering="crispEdges"></rect><rect x="408.5973003374578" y="274.4094488188976" width="10.798650168728908" height="10.798650168728908" shape-rendering="crispEdges" fill="#fff"></rect><rect x="419.3959505061867" y="274.4094488188976" width="10.798650168728908" height="10.798650168728908" shape-rendering="crispEdges" fill="#000"></rect><rect x="430.1946006749156" y="274.4094488188976" width="10.798650168728908" height="10.798650168728908" shape-rendering="crispEdges" fill="#000"></rect><rect x="440.99325084364455" y="274.4094488188976" width="10.798650168728908" height="10.798650168728908" shape-rendering="crispEdges" fill="#000"></rect><rect x="451.79190101237344" y="274.4094488188976" width="10.798650168728908" height="10.798650168728908" shape-rendering="crispEdges" fill="#000"></rect><rect x="408.5973003374578" y="285.2080989876265" width="10.798650168728908" height="10.798650168728908" shape-rendering="crispEdges" fill="#fff"></rect><rect x="419.3959505061867" y="285.2080989876265" width="10.798650168728908" height="10.798650168728908" shape-rendering="crispEdges" fill="#000"></rect><rect x="430.1946006749156" y="285.2080989876265" width="10.798650168728908" height="10.798650168728908" shape-rendering="crispEdges" fill="#000"></rect><rect x="440.99325084364455" y="285.2080989876265" width="10.798650168728908" height="10.798650168728908" shape-rendering="crispEdges" fill="#000"></rect><rect x="451.79190101237344" y="285.2080989876265" width="10.798650168728908" height="10.798650168728908" shape-rendering="crispEdges" fill="#000"></rect><rect x="408.5973003374578" y="296.0067491563554" width="10.798650168728908" height="10.798650168728908" shape-rendering="crispEdges" fill="#fff"></rect><rect x="419.3959505061867" y="296.0067491563554" width="10.798650168728908" height="10.798650168728908" shape-rendering="crispEdges" fill="#000"></rect><rect x="430.1946006749156" y="296.0067491563554" width="10.798650168728908" height="10.798650168728908" shape-rendering="crispEdges" fill="#000"></rect><rect x="440.99325084364455" y="296.0067491563554" width="10.798650168728908" height="10.798650168728908" shape-rendering="crispEdges" fill="#000"></rect><rect x="451.79190101237344" y="296.0067491563554" width="10.798650168728908" height="10.798650168728908" shape-rendering="crispEdges" fill="#000"></rect><rect x="408.5973003374578" y="306.8053993250843" width="10.798650168728908" height="10.798650168728908" shape-rendering="crispEdges" fill="#fff"></rect><rect x="419.3959505061867" y="306.8053993250843" width="10.798650168728908" height="10.798650168728908" shape-rendering="crispEdges" fill="#000"></rect><rect x="430.1946006749156" y="306.8053993250843" width="10.798650168728908" height="10.798650168728908" shape-rendering="crispEdges" fill="#000"></rect><rect x="440.99325084364455" y="306.8053993250843" width="10.798650168728908" height="10.798650168728908" shape-rendering="crispEdges" fill="#000"></rect><rect x="451.79190101237344" y="306.8053993250843" width="10.798650168728908" height="10.798650168728908" shape-rendering="crispEdges" fill="#000"></rect><rect x="408.5973003374578" y="317.60404949381325" width="10.798650168728908" height="10.798650168728908" shape-rendering="crispEdges" fill="#fff"></rect><rect x="419.3959505061867" y="317.60404949381325" width="10.798650168728908" height="10.798650168728908" shape-rendering="crispEdges" fill="#000"></rect><rect x="430.1946006749156" y="317.60404949381325" width="10.798650168728908" height="10.798650168728908" shape-rendering="crispEdges" fill="#fff"></rect><rect x="440.99325084364455" y="317.60404949381325" width="10.798650168728908" height="10.798650168728908" shape-rendering="crispEdges" fill="#fff"></rect><rect x="451.79190101237344" y="317.60404949381325" width="10.798650168728908" height="10.798650168728908" shape-rendering="crispEdges" fill="#fff"></rect></svg></div><h3>ArUco</h3><p>1 × 1 · aruco 字典编码块</p></div>
+        <div class="pattern-card"><div class="thumb"><svg xmlns="http://www.w3.org/2000/svg" viewBox="318.567 281.567 142.866 142.866" preserveAspectRatio="xMidYMid meet"><rect x="318.567" y="281.567" width="142.866" height="142.866" fill="#fff"/><rect x="352.20472440944883" y="315.20472440944883" width="75.59055118110237" height="75.59055118110237" fill="#000" shape-rendering="crispEdges"></rect><rect x="371.10236220472444" y="334.10236220472444" width="9.448818897637796" height="9.448818897637796" shape-rendering="crispEdges" fill="#000"></rect><rect x="380.55118110236225" y="334.10236220472444" width="9.448818897637796" height="9.448818897637796" shape-rendering="crispEdges" fill="#000"></rect><rect x="390.00000000000006" y="334.10236220472444" width="9.448818897637796" height="9.448818897637796" shape-rendering="crispEdges" fill="#fff"></rect><rect x="399.4488188976378" y="334.10236220472444" width="9.448818897637796" height="9.448818897637796" shape-rendering="crispEdges" fill="#000"></rect><rect x="371.10236220472444" y="343.55118110236225" width="9.448818897637796" height="9.448818897637796" shape-rendering="crispEdges" fill="#fff"></rect><rect x="380.55118110236225" y="343.55118110236225" width="9.448818897637796" height="9.448818897637796" shape-rendering="crispEdges" fill="#fff"></rect><rect x="390.00000000000006" y="343.55118110236225" width="9.448818897637796" height="9.448818897637796" shape-rendering="crispEdges" fill="#fff"></rect><rect x="399.4488188976378" y="343.55118110236225" width="9.448818897637796" height="9.448818897637796" shape-rendering="crispEdges" fill="#000"></rect><rect x="371.10236220472444" y="353.00000000000006" width="9.448818897637796" height="9.448818897637796" shape-rendering="crispEdges" fill="#fff"></rect><rect x="380.55118110236225" y="353.00000000000006" width="9.448818897637796" height="9.448818897637796" shape-rendering="crispEdges" fill="#000"></rect><rect x="390.00000000000006" y="353.00000000000006" width="9.448818897637796" height="9.448818897637796" shape-rendering="crispEdges" fill="#fff"></rect><rect x="399.4488188976378" y="353.00000000000006" width="9.448818897637796" height="9.448818897637796" shape-rendering="crispEdges" fill="#000"></rect><rect x="371.10236220472444" y="362.4488188976378" width="9.448818897637796" height="9.448818897637796" shape-rendering="crispEdges" fill="#000"></rect><rect x="380.55118110236225" y="362.4488188976378" width="9.448818897637796" height="9.448818897637796" shape-rendering="crispEdges" fill="#fff"></rect><rect x="390.00000000000006" y="362.4488188976378" width="9.448818897637796" height="9.448818897637796" shape-rendering="crispEdges" fill="#000"></rect><rect x="399.4488188976378" y="362.4488188976378" width="9.448818897637796" height="9.448818897637796" shape-rendering="crispEdges" fill="#fff"></rect><rect x="323.85826771653547" y="286.85826771653547" width="28.34645669291339" height="28.34645669291339" shape-rendering="crispEdges" fill="#000"></rect><rect x="427.7952755905512" y="286.85826771653547" width="28.34645669291339" height="28.34645669291339" shape-rendering="crispEdges" fill="#000"></rect><rect x="427.7952755905512" y="390.7952755905512" width="28.34645669291339" height="28.34645669291339" shape-rendering="crispEdges" fill="#000"></rect><rect x="323.85826771653547" y="390.7952755905512" width="28.34645669291339" height="28.34645669291339" shape-rendering="crispEdges" fill="#000"></rect></svg></div><h3>AprilTag</h3><p>1 × 1 · AprilGrid 编码块</p></div>
+        <div class="pattern-card"><div class="thumb"><svg xmlns="http://www.w3.org/2000/svg" viewBox="223.724 186.724 326.551 326.551" preserveAspectRatio="xMidYMid meet"><rect x="223.724" y="186.724" width="326.551" height="326.551" fill="#fff"/><rect x="235.81889763779526" y="198.81889763779526" width="100.78740157480316" height="100.78740157480316" fill="#000" shape-rendering="crispEdges"></rect><rect x="336.6062992125984" y="198.81889763779526" width="100.78740157480316" height="100.78740157480316" fill="#fff" shape-rendering="crispEdges"></rect><rect x="349.20472440944883" y="211.41732283464566" width="75.59055118110237" height="75.59055118110237" fill="#000" shape-rendering="crispEdges"></rect><rect x="361.8031496062992" y="224.01574803149606" width="12.598425196850394" height="12.598425196850394" shape-rendering="crispEdges" fill="#000"></rect><rect x="374.4015748031496" y="224.01574803149606" width="12.598425196850394" height="12.598425196850394" shape-rendering="crispEdges" fill="#000"></rect><rect x="387" y="224.01574803149606" width="12.598425196850394" height="12.598425196850394" shape-rendering="crispEdges" fill="#000"></rect><rect x="399.59842519685037" y="224.01574803149606" width="12.598425196850394" height="12.598425196850394" shape-rendering="crispEdges" fill="#000"></rect><rect x="361.8031496062992" y="236.61417322834646" width="12.598425196850394" height="12.598425196850394" shape-rendering="crispEdges" fill="#fff"></rect><rect x="374.4015748031496" y="236.61417322834646" width="12.598425196850394" height="12.598425196850394" shape-rendering="crispEdges" fill="#fff"></rect><rect x="387" y="236.61417322834646" width="12.598425196850394" height="12.598425196850394" shape-rendering="crispEdges" fill="#fff"></rect><rect x="399.59842519685037" y="236.61417322834646" width="12.598425196850394" height="12.598425196850394" shape-rendering="crispEdges" fill="#fff"></rect><rect x="361.8031496062992" y="249.21259842519686" width="12.598425196850394" height="12.598425196850394" shape-rendering="crispEdges" fill="#fff"></rect><rect x="374.4015748031496" y="249.21259842519686" width="12.598425196850394" height="12.598425196850394" shape-rendering="crispEdges" fill="#000"></rect><rect x="387" y="249.21259842519686" width="12.598425196850394" height="12.598425196850394" shape-rendering="crispEdges" fill="#000"></rect><rect x="399.59842519685037" y="249.21259842519686" width="12.598425196850394" height="12.598425196850394" shape-rendering="crispEdges" fill="#fff"></rect><rect x="361.8031496062992" y="261.81102362204723" width="12.598425196850394" height="12.598425196850394" shape-rendering="crispEdges" fill="#fff"></rect><rect x="374.4015748031496" y="261.81102362204723" width="12.598425196850394" height="12.598425196850394" shape-rendering="crispEdges" fill="#000"></rect><rect x="387" y="261.81102362204723" width="12.598425196850394" height="12.598425196850394" shape-rendering="crispEdges" fill="#fff"></rect><rect x="399.59842519685037" y="261.81102362204723" width="12.598425196850394" height="12.598425196850394" shape-rendering="crispEdges" fill="#000"></rect><rect x="437.3937007874016" y="198.81889763779526" width="100.78740157480316" height="100.78740157480316" fill="#000" shape-rendering="crispEdges"></rect><rect x="235.81889763779526" y="299.6062992125984" width="100.78740157480316" height="100.78740157480316" fill="#fff" shape-rendering="crispEdges"></rect><rect x="248.41732283464566" y="312.20472440944883" width="75.59055118110237" height="75.59055118110237" fill="#000" shape-rendering="crispEdges"></rect><rect x="261.01574803149606" y="324.8031496062992" width="12.598425196850394" height="12.598425196850394" shape-rendering="crispEdges" fill="#000"></rect><rect x="273.61417322834643" y="324.8031496062992" width="12.598425196850394" height="12.598425196850394" shape-rendering="crispEdges" fill="#000"></rect><rect x="286.21259842519686" y="324.8031496062992" width="12.598425196850394" height="12.598425196850394" shape-rendering="crispEdges" fill="#fff"></rect><rect x="298.81102362204723" y="324.8031496062992" width="12.598425196850394" height="12.598425196850394" shape-rendering="crispEdges" fill="#fff"></rect><rect x="261.01574803149606" y="337.4015748031496" width="12.598425196850394" height="12.598425196850394" shape-rendering="crispEdges" fill="#000"></rect><rect x="273.61417322834643" y="337.4015748031496" width="12.598425196850394" height="12.598425196850394" shape-rendering="crispEdges" fill="#000"></rect><rect x="286.21259842519686" y="337.4015748031496" width="12.598425196850394" height="12.598425196850394" shape-rendering="crispEdges" fill="#fff"></rect><rect x="298.81102362204723" y="337.4015748031496" width="12.598425196850394" height="12.598425196850394" shape-rendering="crispEdges" fill="#fff"></rect><rect x="261.01574803149606" y="350" width="12.598425196850394" height="12.598425196850394" shape-rendering="crispEdges" fill="#000"></rect><rect x="273.61417322834643" y="350" width="12.598425196850394" height="12.598425196850394" shape-rendering="crispEdges" fill="#000"></rect><rect x="286.21259842519686" y="350" width="12.598425196850394" height="12.598425196850394" shape-rendering="crispEdges" fill="#fff"></rect><rect x="298.81102362204723" y="350" width="12.598425196850394" height="12.598425196850394" shape-rendering="crispEdges" fill="#000"></rect><rect x="261.01574803149606" y="362.59842519685037" width="12.598425196850394" height="12.598425196850394" shape-rendering="crispEdges" fill="#fff"></rect><rect x="273.61417322834643" y="362.59842519685037" width="12.598425196850394" height="12.598425196850394" shape-rendering="crispEdges" fill="#fff"></rect><rect x="286.21259842519686" y="362.59842519685037" width="12.598425196850394" height="12.598425196850394" shape-rendering="crispEdges" fill="#000"></rect><rect x="298.81102362204723" y="362.59842519685037" width="12.598425196850394" height="12.598425196850394" shape-rendering="crispEdges" fill="#fff"></rect><rect x="336.6062992125984" y="299.6062992125984" width="100.78740157480316" height="100.78740157480316" fill="#000" shape-rendering="crispEdges"></rect><rect x="437.3937007874016" y="299.6062992125984" width="100.78740157480316" height="100.78740157480316" fill="#fff" shape-rendering="crispEdges"></rect><rect x="449.99212598425197" y="312.20472440944883" width="75.59055118110237" height="75.59055118110237" fill="#000" shape-rendering="crispEdges"></rect><rect x="462.59055118110234" y="324.8031496062992" width="12.598425196850394" height="12.598425196850394" shape-rendering="crispEdges" fill="#fff"></rect><rect x="475.1889763779527" y="324.8031496062992" width="12.598425196850394" height="12.598425196850394" shape-rendering="crispEdges" fill="#000"></rect><rect x="487.78740157480314" y="324.8031496062992" width="12.598425196850394" height="12.598425196850394" shape-rendering="crispEdges" fill="#000"></rect><rect x="500.3858267716535" y="324.8031496062992" width="12.598425196850394" height="12.598425196850394" shape-rendering="crispEdges" fill="#fff"></rect><rect x="462.59055118110234" y="337.4015748031496" width="12.598425196850394" height="12.598425196850394" shape-rendering="crispEdges" fill="#fff"></rect><rect x="475.1889763779527" y="337.4015748031496" width="12.598425196850394" height="12.598425196850394" shape-rendering="crispEdges" fill="#000"></rect><rect x="487.78740157480314" y="337.4015748031496" width="12.598425196850394" height="12.598425196850394" shape-rendering="crispEdges" fill="#000"></rect><rect x="500.3858267716535" y="337.4015748031496" width="12.598425196850394" height="12.598425196850394" shape-rendering="crispEdges" fill="#fff"></rect><rect x="462.59055118110234" y="350" width="12.598425196850394" height="12.598425196850394" shape-rendering="crispEdges" fill="#000"></rect><rect x="475.1889763779527" y="350" width="12.598425196850394" height="12.598425196850394" shape-rendering="crispEdges" fill="#fff"></rect><rect x="487.78740157480314" y="350" width="12.598425196850394" height="12.598425196850394" shape-rendering="crispEdges" fill="#000"></rect><rect x="500.3858267716535" y="350" width="12.598425196850394" height="12.598425196850394" shape-rendering="crispEdges" fill="#000"></rect><rect x="462.59055118110234" y="362.59842519685037" width="12.598425196850394" height="12.598425196850394" shape-rendering="crispEdges" fill="#000"></rect><rect x="475.1889763779527" y="362.59842519685037" width="12.598425196850394" height="12.598425196850394" shape-rendering="crispEdges" fill="#fff"></rect><rect x="487.78740157480314" y="362.59842519685037" width="12.598425196850394" height="12.598425196850394" shape-rendering="crispEdges" fill="#fff"></rect><rect x="500.3858267716535" y="362.59842519685037" width="12.598425196850394" height="12.598425196850394" shape-rendering="crispEdges" fill="#000"></rect><rect x="235.81889763779526" y="400.3937007874016" width="100.78740157480316" height="100.78740157480316" fill="#000" shape-rendering="crispEdges"></rect><rect x="336.6062992125984" y="400.3937007874016" width="100.78740157480316" height="100.78740157480316" fill="#fff" shape-rendering="crispEdges"></rect><rect x="349.20472440944883" y="412.99212598425197" width="75.59055118110237" height="75.59055118110237" fill="#000" shape-rendering="crispEdges"></rect><rect x="361.8031496062992" y="425.59055118110234" width="12.598425196850394" height="12.598425196850394" shape-rendering="crispEdges" fill="#000"></rect><rect x="374.4015748031496" y="425.59055118110234" width="12.598425196850394" height="12.598425196850394" shape-rendering="crispEdges" fill="#fff"></rect><rect x="387" y="425.59055118110234" width="12.598425196850394" height="12.598425196850394" shape-rendering="crispEdges" fill="#000"></rect><rect x="399.59842519685037" y="425.59055118110234" width="12.598425196850394" height="12.598425196850394" shape-rendering="crispEdges" fill="#fff"></rect><rect x="361.8031496062992" y="438.1889763779527" width="12.598425196850394" height="12.598425196850394" shape-rendering="crispEdges" fill="#000"></rect><rect x="374.4015748031496" y="438.1889763779527" width="12.598425196850394" height="12.598425196850394" shape-rendering="crispEdges" fill="#fff"></rect><rect x="387" y="438.1889763779527" width="12.598425196850394" height="12.598425196850394" shape-rendering="crispEdges" fill="#000"></rect><rect x="399.59842519685037" y="438.1889763779527" width="12.598425196850394" height="12.598425196850394" shape-rendering="crispEdges" fill="#000"></rect><rect x="361.8031496062992" y="450.78740157480314" width="12.598425196850394" height="12.598425196850394" shape-rendering="crispEdges" fill="#fff"></rect><rect x="374.4015748031496" y="450.78740157480314" width="12.598425196850394" height="12.598425196850394" shape-rendering="crispEdges" fill="#000"></rect><rect x="387" y="450.78740157480314" width="12.598425196850394" height="12.598425196850394" shape-rendering="crispEdges" fill="#000"></rect><rect x="399.59842519685037" y="450.78740157480314" width="12.598425196850394" height="12.598425196850394" shape-rendering="crispEdges" fill="#fff"></rect><rect x="361.8031496062992" y="463.3858267716535" width="12.598425196850394" height="12.598425196850394" shape-rendering="crispEdges" fill="#fff"></rect><rect x="374.4015748031496" y="463.3858267716535" width="12.598425196850394" height="12.598425196850394" shape-rendering="crispEdges" fill="#fff"></rect><rect x="387" y="463.3858267716535" width="12.598425196850394" height="12.598425196850394" shape-rendering="crispEdges" fill="#fff"></rect><rect x="399.59842519685037" y="463.3858267716535" width="12.598425196850394" height="12.598425196850394" shape-rendering="crispEdges" fill="#000"></rect><rect x="437.3937007874016" y="400.3937007874016" width="100.78740157480316" height="100.78740157480316" fill="#000" shape-rendering="crispEdges"></rect></svg></div><h3>ChArUco</h3><p>3 × 3 · 4×4 字典</p></div>
+        <div class="pattern-card"><div class="thumb"><svg xmlns="http://www.w3.org/2000/svg" viewBox="333.898 296.898 106.203 106.203" preserveAspectRatio="xMidYMid meet"><rect x="333.898" y="296.898" width="106.203" height="106.203" fill="#fff"/><rect x="337.8317823908375" y="300.8317823908375" width="98.33643521832498" height="98.33643521832498" fill="#000" shape-rendering="crispEdges"></rect><circle cx="413.07874015748024" cy="376.07874015748024" r="5.669291338582678" fill="#fff"></circle><circle cx="351.4380816034359" cy="340.5168217609162" r="5.669291338582678" fill="#fff"></circle><circle cx="351.4380816034359" cy="314.4380816034359" r="5.669291338582678" fill="#fff"></circle><circle cx="377.5168217609162" cy="314.4380816034359" r="5.669291338582678" fill="#fff"></circle><circle cx="378.70221904080165" cy="341.70221904080165" r="5.669291338582678" fill="#fff"></circle><circle cx="403.5955619183965" cy="323.92125984251965" r="5.669291338582678" fill="#fff"></circle><circle cx="413.07874015748024" cy="349.99999999999994" r="5.669291338582678" fill="#fff"></circle><circle cx="351.4380816034359" cy="366.5955619183965" r="5.669291338582678" fill="#fff"></circle><text x="403.5955619183965" y="378.4495347172512" text-anchor="end" fill="#fff" font-size="4.741589119541875">1</text></svg></div><h3>V-STARS</h3><p>1 × 1 · 白色编码点</p></div>
+        <div class="pattern-card"><div class="thumb"><svg xmlns="http://www.w3.org/2000/svg" viewBox="320.873 283.873 132.253 132.253" preserveAspectRatio="xMidYMid meet"><rect x="320.873" y="283.873" width="132.253" height="132.253" fill="#fff"/><rect x="325.7716535433071" y="288.7716535433071" width="122.45669291338585" height="122.45669291338585" fill="#000" shape-rendering="crispEdges"></rect><circle cx="387" cy="350" r="11.338582677165356" fill="#fff"></circle><path d="M 432.35433070866145 350 
+                            A 45.35433070866142 45.35433070866142 0 0 1 387 395.35433070866145 
+                            L 387 377.21259842519686 
+                            A 27.212598425196852 27.212598425196852 0 0 0 414.21259842519686 350 
+                            Z" fill="#fff" stroke="#fff"></path><path d="M 387 395.35433070866145 
+                            A 45.35433070866142 45.35433070866142 0 0 1 341.64566929133855 350 
+                            L 359.78740157480314 350 
+                            A 27.212598425196852 27.212598425196852 0 0 0 387 377.21259842519686 
+                            Z" fill="#fff" stroke="#fff"></path><text x="341.64566929133855" y="304.64566929133855" text-anchor="middle" fill="#fff" font-size="11.338582677165356">3</text></svg></div><h3>Schneider</h3><p>1 × 1 · 环形扇区编码</p></div>
+        <div class="pattern-card"><div class="thumb"><svg xmlns="http://www.w3.org/2000/svg" viewBox="380.877 343.877 12.246 12.246" preserveAspectRatio="xMidYMid meet"><rect x="380.877" y="343.877" width="12.246" height="12.246" fill="#fff"/><circle cx="387" cy="350" r="5.669291338582678" fill="#000"></circle><circle cx="387" cy="350" r="1.8897637795275593" fill="#fff"></circle></svg></div><h3>圆形标记点</h3><p>1 × 1 · 内外径同心圆</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 使用方法 -->
+  <section class="section" id="how" style="padding-top:0">
+    <div class="wrap">
+      <span class="eyebrow-s">四步上手</span>
+      <h2>从参数到标定板，几分钟搞定</h2>
+      <div class="steps">
+        <div class="step"><div class="n">1</div><h3>设置参数</h3><p>选择图案，填写半径、间距、行列数等物理尺寸。</p></div>
+        <div class="step"><div class="n">2</div><h3>校准 DPI</h3><p>用屏幕标尺对照真实长度拖动校准，保证电子板尺寸准确。</p></div>
+        <div class="step"><div class="n">3</div><h3>上屏或打印</h3><p>全屏显示作为电子标定板，或直接按物理尺寸打印成纸张。</p></div>
+        <div class="step"><div class="n">4</div><h3>保存复用</h3><p>导出 JSON 保存参数，下次导入即可还原整套标定板。</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 隐私 -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap">
+      <div class="privacy">
+        <h2>你的参数，只留在你的浏览器里</h2>
+        <p>生成器是一个纯前端页面：所有图案绘制、字典查表与 PDF 输出都在本地完成。我们不收集、不存储、也不上传任何标定参数或使用记录。断开网络也不会影响使用（首次加载页面资源后）。</p>
+        <div class="tags">
+          <span>无需注册</span><span>无广告</span><span>无数据上传</span><span>本地计算</span><span>开源透明</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="section" id="faq" style="padding-top:0">
+    <div class="wrap">
+      <span class="eyebrow-s">常见问题</span>
+      <h2>用之前，你可能会问</h2>
+      <div class="faq">
+        <details class="qa"><summary>打印出来的尺寸和设置的一致吗？</summary><div class="a">一致。打印模式按真实毫米输出并自动设置纸张尺寸，只需在打印对话框保持 100% 缩放、不要勾选“适应页面”。黑色背景请在浏览器打印设置中开启“背景图形”。</div></details>
+        <details class="qa"><summary>电子标定板的尺寸为什么需要校准 DPI？</summary><div class="a">每台显示器的实际像素密度不同。用页面底部的标尺对照真实尺子拖动校准后，屏幕上的一毫米才真正对应一毫米，电子标定板才可用于精确标定。</div></details>
+        <details class="qa"><summary>棋盘格在 OpenCV / Halcon 里怎么设置参数？</summary><div class="a">棋盘格检测通常只考虑内角点，在 OpenCV 中设置参数时行列数需比工具里的设置减 1；圆点标定板则保持一致。Halcon 圆点模式需先在 Halcon 中生成 descr 文件，再导入本工具显示。</div></details>
+        <details class="qa"><summary>需要联网吗？会不会上传我的数据？</summary><div class="a">页面首次加载需要网络获取 Vue 与 Element UI 组件库；之后所有生成、校准、打印与导入导出都在本地完成，不上传任何数据。你也可以把依赖下载到本地离线使用。</div></details>
+        <details class="qa"><summary>支持哪些编码字典？</summary><div class="a">ArUco 支持 DICT_4x4 ~ DICT_7x7 等字典，AprilTag 支持 16h5 / 25h9 / 36h10 / 36h11，Schneider 编码支持 4 / 8 / 10 / 12 / 15 / 18 / 20 位，V-STARS 使用内置编码表。</div></details>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap">
+      <div class="cta">
+        <h2>现在就生成一块标定板</h2>
+        <p>打开工具，选好图案与尺寸，即可上屏显示或打印。免费、免安装、纯本地。</p>
+        <a class="btn" href="tool.html">打开在线标定板生成器
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot-inner">
+    <span><strong style="color:var(--ink)">CalibLab</strong> · 在线标定板生成器</span>
+    <span>所有计算均在浏览器本地完成 · <a href="tool.html">进入工具</a></span>
+  </div>
+</footer>
+<script>
+  var bar = document.getElementById('topbar');
+  window.addEventListener('scroll', function(){ bar.classList.toggle('scrolled', window.scrollY > 8); }, {passive:true});
+</script>
+</body>
+</html>
